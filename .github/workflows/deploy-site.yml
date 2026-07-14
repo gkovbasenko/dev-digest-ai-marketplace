@@ -1,0 +1,67 @@
+name: Deploy site
+
+# See docs/github-pages-ui-spec.md sections 2, 7 and 7.1 for the design behind
+# this pipeline: GitHub Pages is deployed straight from a build artifact (no
+# committed /docs or gh-pages branch), and rollback is "re-run this workflow
+# with a known-good ref" rather than a bespoke script — see the
+# workflow_dispatch "ref" input below.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Keeps git-log-derived "lastUpdated" dates fresh even on days with no
+    # push to the site itself.
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit SHA or ref to (re)deploy — leave empty for the default branch. Use this to roll back a bad deploy to a previous known-good commit.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          # `git log -1 -- <path>` per plugin (scripts/build-index.mjs) needs
+          # real history, not a shallow clone.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install claude CLI
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Build data (index.json, changelog.json, changelog.xml)
+        run: node scripts/build-index.mjs
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

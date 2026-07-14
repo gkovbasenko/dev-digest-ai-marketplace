@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Каталог · dev-digest-ai-marketplace</title>
+<meta name="description" content="Пошук по плагінах, скілах, агентах, командах, hooks і MCP-серверах маркетплейсу dev-digest-ai-marketplace.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="alternate" type="application/rss+xml" title="What's new" href="data/changelog.xml">
+</head>
+<body>
+<div id="app" class="app">
+  <header class="topbar">
+    <a href="#/" class="brand">
+      <span class="brand-mark">◆</span>
+      <span class="brand-name">Каталог</span>
+      <span class="brand-tag" id="marketplace-tag">dev-digest</span>
+    </a>
+    <div class="topbar-search">
+      <span class="topbar-search-icon">⌕</span>
+      <input id="global-search" type="text" placeholder="Пошук по каталогу…" autocomplete="off">
+    </div>
+    <button id="open-palette" class="btn btn-ghost btn-kbd" title="Command palette">⌘K</button>
+    <button id="toggle-theme" class="btn btn-icon" title="Тема"></button>
+    <a id="repo-link" class="link-muted" href="#" target="_blank" rel="noopener">GitHub ↗</a>
+  </header>
+
+  <main id="screen"></main>
+
+  <div id="palette-overlay" class="palette-overlay hidden">
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="palette-input-row">
+        <span class="palette-icon">⌕</span>
+        <input id="palette-input" type="text" placeholder="Перейти до артефакту…" autocomplete="off">
+        <span class="kbd">ESC</span>
+      </div>
+      <div id="palette-results" class="palette-results"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"><span class="toast-check">✓</span> Скопійовано в буфер</div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

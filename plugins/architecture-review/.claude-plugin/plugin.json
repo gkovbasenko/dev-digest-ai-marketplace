@@ -1,0 +1,14 @@
+{
+  "name": "architecture-review",
+  "description": "Read-only architecture reviewer agent: dependency direction, module boundaries, coupling and layering against Clean/Hexagonal/DDD",
+  "version": "0.1.0",
+  "author": {
+    "name": "Galina Kovbasenko",
+    "email": "galina.kovbasenko@gmail.com"
+  },
+  "license": "MIT",
+  "keywords": ["architecture", "review", "read-only"],
+  "dependencies": [
+    "engineering-skills"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "sdd-engineering",
+  "description": "Spec-Driven Development Engineering: spec-creator -> implementation-planner -> /run-plan (implementer x N -> architecture-reviewer + /code-review -> plan-verifier) -> /workflow-retro",
+  "version": "0.1.0",
+  "author": {
+    "name": "Galina Kovbasenko",
+    "email": "galina.kovbasenko@gmail.com"
+  },
+  "license": "MIT",
+  "keywords": ["sdd", "spec-driven-development", "planning", "orchestration"],
+  "dependencies": [
+    "research-tools",
+    "architecture-review",
+    "engineering-skills",
+    { "name": "code-review", "marketplace": "claude-plugins-official" }
+  ]
+}
