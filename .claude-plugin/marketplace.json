@@ -7,11 +7,14 @@
   },
   "description": "Marketplace of custom Claude Code plugins and skills",
   "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official"],
+  "renames": {
+    "engineering-skills": "engineering-paved-path"
+  },
   "plugins": [
     {
-      "name": "engineering-skills",
-      "source": "./plugins/engineering-skills",
-      "description": "Shared engineering skills (architecture, stack best-practices, security, insights) reused by sdd-engineering and architecture-review",
+      "name": "engineering-paved-path",
+      "source": "./plugins/engineering-paved-path",
+      "description": "Shared engineering paved-path skills (architecture, stack best-practices, security, insights) reused by sdd-engineering and architecture-review",
       "category": "development"
     },
     {

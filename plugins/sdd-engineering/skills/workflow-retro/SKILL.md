@@ -1,11 +1,13 @@
 ---
-description: Retrospective on a multi-agent run (e.g. /run-plan). Parses the session transcript for agent roster / waves / timing / orchestrator token spend, synthesizes what helped, what got duplicated, and what was missed, writes a dated report to docs/retros/, and PROPOSES new INSIGHTS entries. Read-only over product code.
+name: workflow-retro
+description: Retrospective on a multi-agent run (e.g. /sdd-engineering:run-plan). Parses the session transcript for agent roster / waves / timing / orchestrator token spend, synthesizes what helped, what got duplicated, and what was missed, writes a dated report to docs/retros/, and PROPOSES new INSIGHTS entries. Read-only over product code. Invoke explicitly as /sdd-engineering:workflow-retro; run manually after a workflow, never auto-loaded.
 argument-hint: "[session.jsonl | --latest | <feature slug>]"
+disable-model-invocation: true
 ---
 
-# /workflow-retro — evaluate a multi-agent workflow run
+# /sdd-engineering:workflow-retro — evaluate a multi-agent workflow run
 
-You produce a **retrospective** on a completed multi-agent run (typically a `/run-plan`
+You produce a **retrospective** on a completed multi-agent run (typically a `/sdd-engineering:run-plan`
 execution: implementers → reviewers → verifier). You measure the orchestrator side of the
 run from its session transcript, synthesize the qualitative lessons, persist a dated report
 under `docs/retros/`, and **propose** durable insights — you never silently write to
@@ -30,8 +32,8 @@ The parser reads **one orchestrator transcript** (`~/.claude/projects/<slug>/<se
 
 1. Resolve the target transcript:
    - A path ending in `.jsonl` → use it.
-   - `--latest` → newest transcript: `python3 .claude/scripts/workflow-retro/parse_run.py --latest`.
-   - A feature slug or nothing → `python3 .claude/scripts/workflow-retro/parse_run.py --list` to see
+   - `--latest` → newest transcript: `python3 "${CLAUDE_SKILL_DIR}/scripts/parse_run.py" --latest`.
+   - A feature slug or nothing → `python3 "${CLAUDE_SKILL_DIR}/scripts/parse_run.py" --list` to see
      candidates (newest first, with size), pick the one that plausibly holds the run, and
      **confirm the choice with the user** before proceeding. The retro'd run is often in a
      *prior* session, so don't assume the current one.
@@ -43,7 +45,7 @@ The parser reads **one orchestrator transcript** (`~/.claude/projects/<slug>/<se
 Run the parser and capture its JSON:
 
 ```
-python3 .claude/scripts/workflow-retro/parse_run.py <transcript> > <scratch>/retro.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/parse_run.py" <transcript> > <scratch>/retro.json
 ```
 
 From `retro.json` read: `totals` (spawns, waves, turns, wall_clock_s, orchestrator_usage,
@@ -56,7 +58,7 @@ directly for an agent's full report when the preview is too thin to judge.
 Establish what the run actually produced (this is the "corpus of the worktree"):
 
 - `git diff --stat` (feature branch vs merge-base) — files & churn by module.
-- New migrations (`server/src/db/migrations/*`), new contracts, new tests.
+- New generated files this repository treats specially (e.g. migrations, generated contracts), new shared contracts, new tests — check the touched modules' own `CLAUDE.md`/`ARCHITECTURE.md` for what counts as generated-vs-handwritten here.
 - Map churn back to plan tasks: which task touched which files, and whether any file was
   touched by **more than one** agent (an overlap the plan meant to keep disjoint).
 
@@ -118,8 +120,8 @@ passes the line test. For each such candidate:
 - Draft it in the target module's `INSIGHTS.md` format (date, title, 2–6 lines, **Evidence:**),
   name the target file, and list it under **Proposed INSIGHTS** in the report.
 - Then ask the user (`AskUserQuestion`) which to commit. Only on approval, append the approved
-  entries to the right module's `INSIGHTS.md` via the `engineering-insights` skill. Never write
-  them unprompted; never put metrics there.
+  entries to the right module's `INSIGHTS.md` via the `engineering-paved-path:engineering-insights`
+  skill. Never write them unprompted; never put metrics there.
 
 ## 7 — Report back
 

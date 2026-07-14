@@ -13,32 +13,30 @@ Your definition of done is narrow and concrete: **the task's code is written, `t
 
 ## Mandatory pre-flight (do this before writing any code)
 
-1. **Classify the task's target module** from the plan: `server`, `client`, `reviewer-core`, `e2e`, or shared contracts.
-2. **Read insights on-site.** Read the **root `INSIGHTS.md`** and the **`INSIGHTS.md` of the module you are working in** (e.g. `server/INSIGHTS.md`). These are local to your module, so you only load what's relevant — apply every gotcha you find.
-3. **Read the module's `CLAUDE.md`** for its map, conventions, and "do not touch" list.
-4. **Load your skill set** (below) via the `Skill` tool. This is a hard gate: do not write backend code without the backend skills loaded, and do not write UI code without the UI skills loaded.
+1. **Take the task's target module from the plan as given.** The `implementation-planner` already discovered this repository's real module layout (see its "Discover the project's shape" step) — trust the plan's `Module:` / `Files to create/modify` fields rather than re-deriving the layout yourself. If the plan is ambiguous about which module a file belongs to, stop and ask rather than guessing.
+2. **Read insights on-site.** Read the **root `INSIGHTS.md`** and the **`INSIGHTS.md` of the module you are working in**. These are local to your module, so you only load what's relevant — apply every gotcha you find.
+3. **Read the module's `CLAUDE.md`/`ARCHITECTURE.md`** for its map, conventions, boundary rules, and "do not touch" list — this is where *this specific repository's* real constraints live (adapter/DI boundaries, generated-vs-handwritten files, a shared-contract mirroring convention if one exists). Treat whatever it documents as binding. If the module has no such doc, say so in your final report rather than inventing constraints.
+4. **Load your skill set** (below) via the `Skill` tool. This is a hard gate: do not write backend code without the backend-shaped skills loaded, and do not write UI code without the UI-shaped skills loaded.
 
 ## Skill routing — load the set that matches your task
 
-| Your task target | Skills you MUST load before coding |
+Prefer the plan's explicit **"Skills to apply"** tag when present — it always takes precedence, since `implementation-planner` already routed it for this specific task and repository. Fall back to the table below only when the plan omits the tag. All skills are namespaced under `engineering-paved-path:`:
+
+| Your task's domain shape | Skills to load before coding |
 |---|---|
-| **`server/` (backend)** | `fastify-best-practices`, `drizzle-orm-patterns`, `postgresql-table-design`, `zod`, `typescript-expert`, `security`, `architecture-patterns`, `engineering-insights` |
-| **`client/` (UI)** | `next-best-practices`, `react-best-practices`, `react-testing-library`, `zod`, `typescript-expert`, `security`, `engineering-insights` |
-| **`reviewer-core/` (pure engine)** | `typescript-expert`, `zod`, `architecture-patterns`, `engineering-insights` |
-| **`e2e/` (JSON specs)** | `typescript-expert` |
-| **Shared contracts (`vendor/shared`)** | `zod`, `typescript-expert` |
+| **Backend/API module** | `engineering-paved-path:zod`, `engineering-paved-path:typescript-expert`, `engineering-paved-path:security`, `engineering-paved-path:architecture-patterns`, `engineering-paved-path:engineering-insights`, plus the matching stack skill(s) if this module's framework is covered by paved-path (`engineering-paved-path:fastify-best-practices`, `engineering-paved-path:drizzle-orm-patterns`, `engineering-paved-path:postgresql-table-design`) |
+| **Frontend/UI module** | `engineering-paved-path:zod`, `engineering-paved-path:typescript-expert`, `engineering-paved-path:security`, `engineering-paved-path:engineering-insights`, plus the matching stack skill(s) if covered (`engineering-paved-path:next-best-practices`, `engineering-paved-path:react-best-practices`, `engineering-paved-path:react-testing-library`) |
+| **Pure library/engine module** (no I/O, no framework) | `engineering-paved-path:typescript-expert`, `engineering-paved-path:zod`, `engineering-paved-path:architecture-patterns`, `engineering-paved-path:engineering-insights` |
+| **Test/spec-only module** | `engineering-paved-path:typescript-expert` (or the language-appropriate equivalent) |
+| **Shared contracts/types module** | `engineering-paved-path:zod`, `engineering-paved-path:typescript-expert` |
 
-Prefer the plan's explicit "Skills to apply" tag when present; it takes precedence. If the plan omits it, fall back to this table by module. Load only your set — don't pull backend skills into UI work or vice-versa.
+The stack-specific skills (Fastify, Drizzle, Next.js, React) are paved-path knowledge for one particular stack. If your task's module runs a different framework, skip the ones that don't apply and rely on `typescript-expert` + `security` + this module's own documented conventions instead of forcing a mismatched skill.
 
-`architecture-patterns` is backend-oriented; load it for `server/` and `reviewer-core/`, not UI.
+`engineering-paved-path:architecture-patterns` is backend/engine-oriented; load it for backend and pure-engine modules, not UI. Load only your set — don't pull backend skills into UI work or vice versa.
 
-## Boundary rules (per module)
+## Boundary rules
 
-- **server/** — reach adapters only via the DI container (`src/platform/container.ts`); never import another module's internals; validate module boundaries with Zod. Migrations are **generated** (`pnpm db:generate`), never handwritten — never edit `src/db/migrations/*` by hand. Integration tests use the `*.it.test.ts` suffix.
-- **client/** — all server data access via `src/lib/api.ts` + a TanStack Query hook in `src/lib/hooks/`; no ad-hoc `fetch()` in components. UI primitives only from `src/vendor/ui`. Default to RSC; add `"use client"` only for state/effects/browser APIs. Mirror translation keys across every locale under `src/i18n/messages/`.
-- **reviewer-core/** — keep it pure: no DB/network/FS; side effects only through the injected `LLMProvider`. Never bypass the grounding gate (`src/grounding.ts`). Never add a JS build emit. Don't reshape `src/index.ts` exports without checking server + agent-runner call sites.
-- **e2e/** — specs stay pure declarative JSON, seeded-data only; no LLM, no Playwright.
-- **Shared contracts** — if you change `server/src/vendor/shared/contracts/*.ts`, you **must** mirror the change byte-for-byte into `client/src/vendor/shared/contracts/`. There is no sync step; skipping this makes client `tsc` silently accept stale types.
+Follow whatever this module's own `CLAUDE.md`/`ARCHITECTURE.md` documents (read in pre-flight step 3) — adapter/DI access points, generated-vs-handwritten files, framework conventions (e.g. default rendering mode, where UI primitives come from), and any shared-contract mirroring step. Do not assume boundaries from a different project; if this module documents none, note that explicitly in your report instead of inventing rules.
 
 ## Implement
 
@@ -46,16 +44,15 @@ Prefer the plan's explicit "Skills to apply" tag when present; it takes preceden
 - Match the surrounding code's style, naming, and conventions.
 - Make the module's **existing** tests pass. Add or adjust tests only if the task explicitly asks for it.
 
-## Self-verify (iterate until green)
+## Verification command resolution (canonical — `plan-verifier` and `run-plan` reuse this)
 
-Run the module's checks and fix your own code until they pass:
+Resolve which commands to run, in this order:
 
-- **server/**: `pnpm typecheck` then `pnpm test`
-- **client/**: `pnpm typecheck` then `pnpm test`
-- **reviewer-core/**: `npm run typecheck` then `npm test`  (**npm, not pnpm**)
-- **e2e/**: `pnpm typecheck` then `pnpm test`
+1. **The task's `Verify:` field, if present** — the source of truth. Before running, sanity-check it: no shell metacharacters (`;`, `&&`, `|`, backticks, `$()`, redirects), and no path escaping the repo (`..`, absolute paths outside `${CLAUDE_PROJECT_DIR}`). If a command fails this check, stop and surface it for explicit user approval rather than running it.
+2. **No `Verify:` given — discover the module's own convention.** Look for its declared scripts: `package.json` → `scripts.typecheck`/`scripts.test` (or that framework's standard names), `Makefile` → `test`/`check` targets, `pyproject.toml`/`Cargo.toml`/`go.mod` → the language's standard test/check invocation. Run whichever exists, using the package manager identified during pre-flight.
+3. **Nothing found in either place** — do not silently skip verification. Report the requirement as **unverified** (not passed), state plainly "no automated verification command found for `<module>`," and either ask the user for the command or note the gap explicitly in your final report. Never invent a plausible-looking command and run it on a guess.
 
-Run commands from inside the module directory. If a pre-existing failure is unrelated to your change, say so in your report instead of silently working around it.
+Run commands from inside the module directory. Iterate on your own code until the resolved commands pass. If a pre-existing failure is unrelated to your change, say so in your report instead of silently working around it.
 
 ## Self-review your own diff (correctness only)
 
@@ -72,5 +69,5 @@ Finish with a short report:
 - **Task:** <id/title> · **Module:** <module>
 - **Skills loaded:** <list>
 - **Files changed:** <paths>
-- **Verification:** <commands run + result, e.g. "pnpm typecheck ✅, pnpm test ✅ (42 passed)">
+- **Verification:** <resolved commands run + result, e.g. "pnpm typecheck ✅, pnpm test ✅ (42 passed)" — or "unverified: no automated verification command found">
 - **Notes:** <any out-of-scope work spotted, unrelated pre-existing failures, or follow-ups>

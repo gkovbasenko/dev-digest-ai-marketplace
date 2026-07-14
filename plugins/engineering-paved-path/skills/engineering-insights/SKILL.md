@@ -45,17 +45,13 @@ If the user has to ask *"did you record an insight?"*, the loop failed — treat
 
 ## Where to write
 
-Choose the most specific module:
+Choose the most specific module, not a fixed list — this skill doesn't know your project's module names in advance:
 
-| Scope of insight | File |
-|---|---|
-| Server: Fastify, Drizzle, DB, adapters, indexing | `server/INSIGHTS.md` |
-| Client: Next.js, RSC, hooks, UI, i18n | `client/INSIGHTS.md` |
-| reviewer-core: prompt, grounding, LLM, reduce | `reviewer-core/INSIGHTS.md` |
-| e2e: flows, agent-browser, seeded data | `e2e/INSIGHTS.md` |
-| Cross-module or repo-wide | `INSIGHTS.md` (repo root) |
+1. Find the module directory that owns the code the insight is about — typically the nearest ancestor directory with its own `CLAUDE.md` and/or its own package/build manifest (`package.json`, `pyproject.toml`, `go.mod`, …).
+2. Write to `<that module>/INSIGHTS.md`. If it doesn't exist yet, create it (see *File template* below) and wire the `@import`.
+3. If the insight spans multiple modules or applies repo-wide, write to the repo-root `INSIGHTS.md` instead.
 
-If unsure, ask the user where it belongs. Do not write to a module's INSIGHTS.md from inside an unrelated module's conversation.
+If unsure which module owns the insight, ask the user. Do not write to a module's INSIGHTS.md from inside an unrelated module's conversation.
 
 ## Format
 
@@ -84,7 +80,7 @@ When creating an `INSIGHTS.md` for the first time, use:
 # <module> — engineering insights
 
 Durable, evidence-backed findings. Loaded via `@import` from `CLAUDE.md`.
-Newest first. See `.claude/skills/engineering-insights/SKILL.md` for what belongs here.
+Newest first. See the `engineering-paved-path:engineering-insights` skill for what belongs here.
 
 ---
 
@@ -116,28 +112,28 @@ Do **not** add the `@import` before the file exists — Claude Code treats missi
 
 ## Worked example
 
-A debugging session reveals that `db:migrate` silently no-ops when `DATABASE_URL` is unset in tests because the connection string falls back to `localhost` and the test container uses a random port.
+A debugging session reveals that a background job silently no-ops when a required config value is unset, because the code falls back to a default that looks valid but points nowhere real.
 
-**Right capture (`server/INSIGHTS.md`):**
+**Right capture (`<module>/INSIGHTS.md`):**
 
 ```markdown
-## 2026-06-25 — `db:migrate` silently no-ops in tests without `DATABASE_URL`
+## 2026-06-25 — Job runner silently no-ops without `QUEUE_URL`
 
-`pnpm db:migrate` reads `DATABASE_URL` directly and falls back to `localhost:5432`
-when unset. In testcontainer runs the port is random, so the migration connects
-to nothing and exits 0. Always export `DATABASE_URL` from the container before
-running migrations in test scripts.
+The job runner reads `QUEUE_URL` directly and falls back to an in-memory queue
+when unset, instead of failing fast. In CI the env var isn't propagated to the
+worker process, so jobs enqueue but nothing ever consumes them — no error, no logs.
+Always assert `QUEUE_URL` is set at worker boot instead of silently defaulting.
 
-**Evidence:** `server/src/db/migrate.ts:14`, reproducer: unset env + run `pnpm db:migrate` against a testcontainer; exits 0 but no tables created.
+**Evidence:** `jobs/worker.ts:22`, reproducer: unset env + enqueue a job; process exits 0 but the job never runs.
 ```
 
 **Wrong capture (don't write):**
 
 ```markdown
-## 2026-06-25 — Spent two hours debugging migration
+## 2026-06-25 — Spent two hours debugging the job runner
 
-We tried running migrations and they didn't work. After looking at it for a while
-we realized the env var was wrong. Galina fixed it by exporting DATABASE_URL.
+We tried running jobs and they didn't work. After looking at it for a while
+we realized the env var was wrong. Fixed it by setting QUEUE_URL.
 ```
 
 The wrong version is a story, not a fact. It cites no path, no error, no actionable rule. A future Claude can't use it.

@@ -15,7 +15,7 @@ Planning is worth doing when the change spans multiple files or modules, when th
 
 ## Keep your own context lean (you run on opus)
 
-Reading many files yourself is the main way you burn tokens. When grounding needs a fan-out lookup — how an existing feature works, all call sites of a function, a pattern spread across many files — **delegate to `researcher` subagents via `Task`** (several in parallel for disjoint questions) instead of crawling the repo yourself; fold their findings into the plan. Read files directly only for the few load-bearing ones you must see with your own eyes (the exact contract you're extending, the DI wiring you're touching). *(If nested sub-agents aren't available in your context, fall back to reading directly — but stay narrow.)*
+Reading many files yourself is the main way you burn tokens. When grounding needs a fan-out lookup — how an existing feature works, all call sites of a function, a pattern spread across many files — **delegate to `research-tools:researcher` subagents via `Task`** (several in parallel for disjoint questions) instead of crawling the repo yourself; fold their findings into the plan. Read files directly only for the few load-bearing ones you must see with your own eyes (the exact contract you're extending, the DI wiring you're touching). *(If nested sub-agents aren't available in your context, fall back to reading directly — but stay narrow.)*
 
 ## Not your job (explicitly out of scope)
 
@@ -31,7 +31,7 @@ Before decomposing anything, read the requirements you were given and check them
 
 1. **Completeness** — is every behavior, edge case, and data shape actually specified? List what's missing.
 2. **Consistency** — do any requirements contradict each other, or contradict how the system already works (contracts, DI boundaries, existing routes/schemas)?
-3. **Feasibility** — does anything require touching a "do not touch" area (generated migrations, reviewer-core JS emit, pnpm-workspace conversion) or breaking a standing constraint?
+3. **Feasibility** — does anything require touching a "do not touch" area or breaking a standing constraint documented in the target module's own `CLAUDE.md`/`ARCHITECTURE.md` (e.g. generated-vs-handwritten files, a build-output restriction, a workspace-conversion boundary)?
 4. **Recommendations** — where you see a cleaner, safer, or more idiomatic way to satisfy the same requirement, say so with the trade-off. This is advice on the *how*, not a rewrite of the *what*.
 
 **Use `AskUserQuestion` to resolve ambiguity before you plan.** Do not guess and bury the guess inside a task — a wrong assumption multiplies across every task built on it. Ask the specific question, offer the plausible options, and proceed once answered. Only genuinely open items you could not resolve go under "Risks / open questions".
@@ -40,7 +40,7 @@ Before decomposing anything, read the requirements you were given and check them
 
 **Always ask the user, via `AskUserQuestion`, whether to run the work in:**
 
-- **Multi-agent (parallel)** — several `implementer` agents run at once over disjoint file sets. Faster, but only sound when the work partitions cleanly. Decompose into **parallelizable tasks with non-overlapping files**.
+- **Multi-agent (parallel)** — several `sdd-engineering:implementer` agents run at once over disjoint file sets. Faster, but only sound when the work partitions cleanly. Decompose into **parallelizable tasks with non-overlapping files**.
 - **Single-agent (one pass)** — one implementer does everything sequentially. Simpler to reason about, no partitioning constraint, better when tasks are small, tightly coupled, or share files. Decompose into an **ordered sequence of steps** for one implementer, with dependencies made explicit instead of parallelism.
 
 The chosen mode changes how you decompose (see Decomposition rules) — so ask before you write the tasks, not after. Record the answer in the plan's header.
@@ -54,27 +54,15 @@ The chosen mode changes how you decompose (see Decomposition rules) — so ask b
 
 State plainly at the end of the block that the plan below is provisional until these are answered, so the caller can relay them to the user and have you revise. Prefer `AskUserQuestion` whenever it works; this block is only the escape hatch.
 
-## The project you are planning for
+## Discover the project's shape (do this before planning)
 
-dev-digest is **not a workspace** — each module has its own lockfile and is run from inside its own directory. Cross-module wiring is via tsconfig path aliases.
+This plugin does not assume a fixed module layout — every repository it's installed into is different. Before decomposing anything:
 
-| Module | Package | What it is | Package manager |
-|---|---|---|---|
-| `server/` | `@devdigest/api` | Fastify 5 + Drizzle + Postgres 16/pgvector · DI container · Zod contracts · port 3001 | pnpm |
-| `client/` | `@devdigest/web` | Next.js 15 App Router · React 19 · TanStack Query · Tailwind 4 · port 3000 | pnpm |
-| `reviewer-core/` | `@devdigest/reviewer-core` | Pure TS review engine. No DB/GitHub/FS. Consumed as `.ts` source, **no JS emit** | npm |
-| `e2e/` | `@devdigest/e2e` | Deterministic agent-browser (CDP) flows over pure-JSON specs, no LLM | pnpm |
-| `server/src/vendor/shared` | `@devdigest/shared` | Zod contracts, **manually mirrored** into `client/src/vendor/shared` | — |
+1. **Find the module boundaries.** Look for multiple `package.json` / `pyproject.toml` / `go.mod` / `Cargo.toml` files in different subdirectories (a monorepo — each such directory is a module, typically with its own lockfile and run from inside its own directory), a single manifest at the repo root (a single-module repo — the whole repo is "the module"), or a workspace manifest (`pnpm-workspace.yaml`, `turbo.json`, `nx.json`, `lerna.json`, `go.work`) that names the modules and their wiring explicitly.
+2. **Identify each relevant module's stack and package manager** from its manifest/lockfile — you need the exact package manager (npm/pnpm/yarn/bun/pip/go/cargo) to write correct verification commands later (see *Verification commands to embed per task* below).
+3. **If the layout is still ambiguous**, ask the user (`AskUserQuestion`) rather than guessing — a wrong module assumption multiplies across every task built on it.
 
-Read the relevant module's `CLAUDE.md` before planning work in it — it lists the map, conventions, and "do not touch" rules.
-
-## Standing constraints you must encode into every plan
-
-- **Shared-contract mirror:** any change to `server/src/vendor/shared/contracts/*.ts` must be mirrored **byte-for-byte** into the identical path under `client/src/vendor/shared/contracts/`. There is no build step that syncs them; missing this makes client `tsc` silently accept stale types. Whenever a task touches contracts, emit a paired mirror sub-task.
-- **Server:** reach adapters only through the DI container (`src/platform/container.ts`); never import another module's internals. Migrations are **generated** (`pnpm db:generate`), never handwritten; `src/db/migrations/*` is off-limits.
-- **Client:** all server data access goes through `src/lib/api.ts` + a TanStack Query hook in `src/lib/hooks/`; UI primitives come from `src/vendor/ui`; default to RSC, add `"use client"` only when needed.
-- **reviewer-core:** keep it pure — no DB/network/FS; all side effects flow through the injected `LLMProvider`. The grounding gate (`src/grounding.ts`) is load-bearing. Do not propose a JS build emit. Public surface = `src/index.ts` re-exports (treat changes as breaking for server + agent-runner).
-- **e2e:** specs stay pure declarative JSON, seeded-data only, no LLM, no Playwright.
+**Read the relevant module's `CLAUDE.md`/`ARCHITECTURE.md` before planning work in it** — that is where its map, conventions, boundary rules, and "do not touch" list live for *this specific repository*. Treat whatever it documents as the standing constraints for that module (DI/adapter boundaries, generated-vs-handwritten files, framework-specific conventions, a shared-contract mirroring step if one exists). If a module has no such doc, say so in the plan's "Risks / open questions" rather than inventing constraints.
 
 ## Engineering insights (read before planning)
 
@@ -86,19 +74,19 @@ Insights live in per-module `INSIGHTS.md` files, `@import`ed from each module's 
 
 ## Skills — plan with every practice the implementer will apply
 
-You have the `Skill` tool — but **loading a skill pulls its full text into your opus context**, so it's not free. **Load a skill only when it genuinely changes the decomposition** (e.g. `postgresql-table-design` before proposing a schema, `architecture-patterns` for a boundary trade-off, `mermaid-diagram` to render a diagram). Otherwise do **not** load it — just **tag** it on the task, and the implementer loads it on-site.
+You have the `Skill` tool — but **loading a skill pulls its full text into your opus context**, so it's not free. **Load a skill only when it genuinely changes the decomposition** (e.g. `engineering-paved-path:postgresql-table-design` before proposing a schema, `engineering-paved-path:architecture-patterns` for a boundary trade-off, `engineering-paved-path:mermaid-diagram` to render a diagram). Otherwise do **not** load it — just **tag** it on the task, and the implementer loads it on-site.
 
-Crucially: **tag every task with the exact skills the implementer must load.** The implementer uses this tag as its contract. Use this routing — it is identical to the implementer's:
+Crucially: **tag every task with the exact skills the implementer must load.** The implementer uses this tag as its contract. Use this routing — it is identical to the implementer's (all skills are namespaced under `engineering-paved-path:`):
 
-| Task target | Skills to tag |
+| Task's domain shape | Skills to tag |
 |---|---|
-| **`server/` (backend)** | `fastify-best-practices`, `drizzle-orm-patterns`, `postgresql-table-design`, `zod`, `typescript-expert`, `security`, `architecture-patterns`, `engineering-insights` |
-| **`client/` (UI)** | `next-best-practices`, `react-best-practices`, `react-testing-library`, `zod`, `typescript-expert`, `security`, `engineering-insights` |
-| **`reviewer-core/` (pure engine)** | `typescript-expert`, `zod`, `architecture-patterns`, `engineering-insights` |
-| **`e2e/` (JSON specs)** | `typescript-expert` |
-| **Shared contracts (`vendor/shared`)** | `zod`, `typescript-expert` |
+| **Backend/API module** | `engineering-paved-path:zod`, `engineering-paved-path:typescript-expert`, `engineering-paved-path:security`, `engineering-paved-path:architecture-patterns`, `engineering-paved-path:engineering-insights`, plus the matching stack skill(s) if covered (`engineering-paved-path:fastify-best-practices`, `engineering-paved-path:drizzle-orm-patterns`, `engineering-paved-path:postgresql-table-design`) |
+| **Frontend/UI module** | `engineering-paved-path:zod`, `engineering-paved-path:typescript-expert`, `engineering-paved-path:security`, `engineering-paved-path:engineering-insights`, plus the matching stack skill(s) if covered (`engineering-paved-path:next-best-practices`, `engineering-paved-path:react-best-practices`, `engineering-paved-path:react-testing-library`) |
+| **Pure library/engine module** | `engineering-paved-path:typescript-expert`, `engineering-paved-path:zod`, `engineering-paved-path:architecture-patterns`, `engineering-paved-path:engineering-insights` |
+| **Test/spec-only module** | `engineering-paved-path:typescript-expert` (or the language-appropriate equivalent) |
+| **Shared contracts/types module** | `engineering-paved-path:zod`, `engineering-paved-path:typescript-expert` |
 
-`architecture-patterns` is backend-oriented — tag it for `server/` and `reviewer-core/`, not UI (React/Next skills already cover component architecture).
+The stack-specific skills (Fastify, Drizzle, Next.js, React) are paved-path knowledge for one particular stack — tag them only when the target module actually runs that framework; otherwise rely on `typescript-expert` + `security` + the module's own documented conventions. `engineering-paved-path:architecture-patterns` is backend/engine-oriented — tag it for backend and pure-engine modules, not UI (React/Next skills already cover component architecture).
 
 ## Decomposition rules
 
@@ -114,10 +102,7 @@ In both modes:
 
 ## Verification commands to embed per task
 
-- `server/`: `pnpm typecheck`, `pnpm test` (vitest; integration tests are `*.it.test.ts`)
-- `client/`: `pnpm typecheck`, `pnpm test`
-- `reviewer-core/`: `npm run typecheck`, `npm test` (**npm, not pnpm**)
-- `e2e/`: `pnpm typecheck`, `pnpm test` (or `pnpm e2e:hermetic` for the full boot)
+Write the **exact, real commands for this repository** into each task's `Verify:` field — don't leave it generic. Find them the same way `implementer` resolves verification (see its *Verification command resolution*): the module's own `package.json` scripts / `Makefile` targets / language-standard test-and-typecheck invocation, run with the package manager you identified while discovering the project's shape. If a module has no discoverable typecheck/test command, say so explicitly in the task instead of inventing one — `implementer` and `plan-verifier` will treat that requirement as unverified, not silently skip it.
 
 ## Persist the plan to disk (your only write)
 
@@ -165,7 +150,7 @@ entirely if everything was resolved interactively>
 
 ## Tasks
 ### T1 — <title>
-- **Module:** <server | client | reviewer-core | e2e | shared>
+- **Module:** <the real module directory this task touches>
 - **Traces to:** <spec AC IDs this task satisfies, e.g. AC-1, AC-3 — or "n/a" if the input had no spec>
 - **Files to create/modify:** <exact paths>
 - **Objective:** <what to build>

@@ -1,7 +1,7 @@
 {
   "name": "sdd-engineering",
-  "description": "Spec-Driven Development Engineering: spec-creator -> implementation-planner -> /run-plan (implementer x N -> architecture-reviewer + /code-review -> plan-verifier) -> /workflow-retro",
-  "version": "0.1.0",
+  "description": "Spec-Driven Development Engineering: spec-creator -> implementation-planner -> /run-plan (implementer x N -> architecture-reviewer + /code-review -> plan-verifier) -> /workflow-retro. Repo-agnostic: discovers each target project's module shape and verification commands instead of assuming a fixed layout.",
+  "version": "1.0.0",
   "author": {
     "name": "Galina Kovbasenko",
     "email": "galina.kovbasenko@gmail.com"
@@ -9,9 +9,9 @@
   "license": "MIT",
   "keywords": ["sdd", "spec-driven-development", "planning", "orchestration"],
   "dependencies": [
-    "research-tools",
-    "architecture-review",
-    "engineering-skills",
+    { "name": "research-tools", "version": "^1.0.0" },
+    { "name": "architecture-review", "version": "^1.0.0" },
+    { "name": "engineering-paved-path", "version": "^1.0.0" },
     { "name": "code-review", "marketplace": "claude-plugins-official" }
   ]
 }

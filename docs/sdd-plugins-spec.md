@@ -219,3 +219,17 @@ plugins/architecture-review/
 6. Скріншоти/посилання — джерелом став реальний репозиторій [gkovbasenko/dev-digest](https://github.com/gkovbasenko/dev-digest) (клоновано напряму), він повністю покрив потрібний контент; додаткові скріншоти не знадобились.
 
 **Статус:** усі 4 плагіни створено (`plugins/engineering-skills`, `plugins/research-tools`, `plugins/architecture-review`, `plugins/sdd-engineering`), зареєстровано в `.claude-plugin/marketplace.json`, `claude plugin validate` проходить без помилок і попереджень для кожного.
+
+---
+
+## 9. Оновлення 2026-07-14 (Крок 3 — «Проєктуємо dependency graph»)
+
+Історичні розділи 1–8 вище лишені як лог рішень першого зрізу. Наступні зміни їх коригують:
+
+1. **Перейменування:** `engineering-skills` → **`engineering-paved-path`** (директорія, `plugin.json.name`, `marketplace.json`-запис + `renames`-мапа для міграції існуючих інсталяцій).
+2. **`engineering-insights`** узагальнено: секція "Where to write" більше не перелічує модулі DevDigest (`server/`, `client/`, `reviewer-core/`, `e2e/`) — замінена на generic-правило "найближчий module-level `INSIGHTS.md`, інакше repo-root". Worked example замінено на нейтральний.
+3. **`architecture-reviewer`** узагальнено: прибрано hardcoded посилання на `.claude/skills/server-architecture/rules/forbidden.md`, `reviewer-core/CLAUDE.md` та жорстко закодовані боундарі DevDigest (DI-контейнер, `api.ts`, `vendor/ui`, contract mirror). Тепер агент шукає **repository-local** rule-каталог (`**/rules/*.md`, `ARCHITECTURE.md`, `docs/architecture/**`, per-module `CLAUDE.md`) і цитує лише задокументовані в цільовому репозиторії правила; недокументовані спостереження звітуються як `Suggestion`, не `Critical`.
+4. **`dependencies`** у кожному `plugin.json` переведено на об'єктну форму з semver-range (`{ "name": ..., "version": "^X.Y.Z" }`), щоб installer коректно показував dependency graph і дедуплікував спільну інсталяцію `engineering-paved-path`.
+5. **Namespace:** усі посилання на skills/agents з інших плагінів у промптах — `engineering-paved-path:<skill>`, `research-tools:researcher`/`research-tools:web-researcher`, `architecture-review:architecture-reviewer`, і власні агенти `sdd-engineering` теж зі scope (`sdd-engineering:implementer`, `sdd-engineering:plan-verifier`, `sdd-engineering:spec-creator`, `sdd-engineering:implementation-planner`).
+
+**Свідомо поза межами цього оновлення:** DevDigest-специфічні module-таблиці всередині `spec-creator.md`/`implementation-planner.md`/`implementer.md` (напр. `@devdigest/api`, конкретні шляхи DI-контейнера) і сама DevDigest-прив'язка `server-architecture`/`ui-architecture` skills. `sdd-engineering` лишається проєкт-специфічним orchestration-плагіном; генералізація цього шару — тема окремого наступного кроку.
