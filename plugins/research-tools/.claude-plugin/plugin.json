@@ -1,0 +1,11 @@
+{
+  "name": "research-tools",
+  "description": "Read-only codebase and web research agents (researcher, web-researcher), deliberately split so no single agent holds both file access and internet access",
+  "version": "1.0.0",
+  "author": {
+    "name": "Galina Kovbasenko",
+    "email": "galina.kovbasenko@gmail.com"
+  },
+  "license": "MIT",
+  "keywords": ["research", "read-only", "codebase", "web"]
+}

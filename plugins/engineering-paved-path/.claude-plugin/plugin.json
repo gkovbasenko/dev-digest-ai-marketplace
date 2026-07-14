@@ -1,0 +1,11 @@
+{
+  "name": "engineering-paved-path",
+  "description": "Shared engineering paved-path skills (architecture, stack best-practices, security, insights) reused by sdd-engineering and architecture-review",
+  "version": "1.0.0",
+  "author": {
+    "name": "Galina Kovbasenko",
+    "email": "galina.kovbasenko@gmail.com"
+  },
+  "license": "MIT",
+  "keywords": ["skills", "architecture", "security", "typescript", "shared"]
+}

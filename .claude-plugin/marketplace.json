@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "dev-digest-ai-marketplace",
+  "owner": {
+    "name": "Galina Kovbasenko",
+    "email": "galina.kovbasenko@gmail.com"
+  },
+  "description": "Marketplace of custom Claude Code plugins and skills",
+  "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official"],
+  "renames": {
+    "engineering-skills": "engineering-paved-path"
+  },
+  "plugins": [
+    {
+      "name": "engineering-paved-path",
+      "source": "./plugins/engineering-paved-path",
+      "description": "Shared engineering paved-path skills (architecture, stack best-practices, security, insights) reused by sdd-engineering and architecture-review",
+      "category": "development"
+    },
+    {
+      "name": "research-tools",
+      "source": "./plugins/research-tools",
+      "description": "Read-only codebase and web research agents (researcher, web-researcher)",
+      "category": "development"
+    },
+    {
+      "name": "architecture-review",
+      "source": "./plugins/architecture-review",
+      "description": "Read-only architecture reviewer agent: dependency direction, boundaries, coupling, layering",
+      "category": "development"
+    },
+    {
+      "name": "sdd-engineering",
+      "source": "./plugins/sdd-engineering",
+      "description": "Spec-Driven Development Engineering: spec -> plan -> run-plan -> retro",
+      "category": "development"
+    }
+  ]
+}
