@@ -50,7 +50,7 @@ sdd-engineering:implementation-planner           (агент, opus)
 - `research-tools` (`^1.0.0`) — агенти `research-tools:researcher` / `research-tools:web-researcher`, яких викликає `spec-creator`/`implementation-planner`.
 - `architecture-review` (`^1.0.0`) — агент `architecture-review:architecture-reviewer`, якого спавнить `/sdd-engineering:run-plan` на етапі review.
 - `engineering-paved-path` (`^1.0.0`) — спільні skills (архітектура, security, стек-практики, engineering-insights), які завантажують `spec-creator`, `implementation-planner`, `implementer`, `plan-verifier` з namespace `engineering-paved-path:<skill-name>`.
-- `code-review@claude-plugins-official` — офіційний Anthropic-плагін, crossmarketplace-залежність (дозволена через `allowCrossMarketplaceDependenciesOn` у кореневому `marketplace.json`).
+- `/code-review` — вбудований skill самого Claude Code CLI (не marketplace-плагін), тому в `plugin.json` не декларується як залежність — доступний завжди, без окремої інсталяції.
 
 `architecture-review` і цей плагін декларують ту саму версію `engineering-paved-path` (`^1.0.0`) — installer дедуплікує її в **одну** спільну інсталяцію. Версійні constraints резолвляться через git-теги — див. [COMPATIBILITY.md](./COMPATIBILITY.md).
 

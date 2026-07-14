@@ -6,6 +6,9 @@
 
 Перший стабільний реліз ("Крок 4: Збираємо sdd-engineering plugin") — формалізує extraction як repo-agnostic плагін, а не проєкт-специфічну копію.
 
+### Fixed
+- **Критично (виявлено й виправлено перед публікацією тегу):** `dependencies` у `plugin.json` більше не декларує `code-review@claude-plugins-official`. Ця незадоволена cross-marketplace залежність (плагін не встановлений у `installed_plugins.json`) заважала завантаженню **всього** плагіна `sdd-engineering` — жоден з його агентів (`spec-creator`, `implementation-planner`, `implementer`, `plan-verifier`) чи skills (`run-plan`, `workflow-retro`) не реєструвався, навіть коли плагін явно підключений через `--plugin-dir`/marketplace-install. `/code-review`, який викликає `run-plan`, — вбудований skill Claude Code CLI, не marketplace-плагін, і не потребує окремої декларації залежності.
+
 ### Changed
 - **Структура:** `commands/run-plan.md` і `commands/workflow-retro.md` конвертовано в `skills/run-plan/SKILL.md` і `skills/workflow-retro/SKILL.md` (той самий `/name`-виклик, тепер namespaced: `/sdd-engineering:run-plan`, `/sdd-engineering:workflow-retro`; обидва з `disable-model-invocation: true` — лише явний виклик, ніколи авто-завантаження моделлю). `scripts/workflow-retro/parse_run.py` перенесено в `skills/workflow-retro/scripts/parse_run.py`; хардкод-шляхи `.claude/scripts/...` замінено на `${CLAUDE_SKILL_DIR}/scripts/parse_run.py`.
 - **Прибрано DevDigest-специфіку** з `spec-creator`, `implementation-planner`, `implementer`:
@@ -16,7 +19,7 @@
 - Версія піднята з `0.2.0` до `1.0.0`; `dependencies` на `research-tools`/`architecture-review`/`engineering-paved-path` піднято до `^1.0.0` (усі три плагіни синхронно випущені як `1.0.0` в цьому ж кроці, з git-тегами `{plugin}--v1.0.0` для резолву на local-folder marketplace — потребує Claude Code ≥ 2.1.196, див. `COMPATIBILITY.md`).
 
 ### Added
-- `evals/README.md` — скаффолд з переліком запланованого smoke-eval покриття (namespaced skill preload, module-shape discovery, verification-command resolution, run-plan safety gate); без вигаданих eval-файлів.
+- `evals/README.md` — скаффолд smoke-eval покриття; станом на 2026-07-15 доповнено результатами ручної перевірки 8 ключових гарантій воркфлоу (spec-creator питає перед записом, planner не вигадує вимоги, run-plan делегує implementer'ам, review gate кличе architecture-reviewer, plan-verifier звіряє з AC, workflow-retro не auto-invoked, namespace `engineering-paved-path:*` без missing-skill, no-op на нерелевантному запиті) — усі пройшли; без вигаданих eval-файлів, автоматизований harness — ще TODO.
 - `COMPATIBILITY.md` — мінімальна версія Claude Code (≥ 2.1.196) з обґрунтуванням, інструкція `claude plugin tag --push` для maintainer'а, нота про secrets (`userConfig.sensitive`, не hardcode), задокументований відомий ліміт write-path guard (не покриває `Bash`).
 - README: таблиця "Де саме воркфлоу пише файли" (specs/plans/retros/insights) — явно, а не лише виведено з коду агентів.
 
